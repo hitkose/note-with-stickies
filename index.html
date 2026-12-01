@@ -224,6 +224,8 @@ nav .btn:disabled{opacity:.35;cursor:default}
 .box h2{font:700 20px/1.3 var(--fh);margin:0 0 8px}.box p{margin:0 0 16px}
 .box .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .box .btn{background:#2b2622;color:#fdfbf4}.box .btn.ghost{background:transparent;color:#2b2622}
+.box .btn.danger,.sheet-b .btn.danger{background:#b3362f;color:#fff}
+.reset{margin-top:28px;padding-top:6px;border-top:1.5px dashed var(--rule)}
 .box textarea{width:100%;height:140px;font:13px/1.4 monospace;margin-bottom:12px}
 .toast{position:fixed;left:50%;top:78px;transform:translate(-50%,-180px);background:#2b2622;color:#fdfbf4;padding:8px 18px;border-radius:24px;
 display:flex;gap:12px;align-items:center;transition:transform .25s;box-shadow:0 6px 20px #0005;z-index:90;min-height:52px}
@@ -555,7 +557,7 @@ window.addEventListener('pointercancel',e=>endDrag(e,true));
 
 /* ---- ページ描画 ---- */
 const MANUAL_ROWS=['**太字**','*斜体*','~~取り消し~~','==マーカー==','`コード`','# 見出し','- 箇条書き','1. 番号付き','- [ ] やること','- [x] 済んだこと','> 引用','---','[リンク](https://example.com)'];
-const MENU=[['use','使い方','付箋・シール・ページのめくり方'],['fmt','書式','太字やチェックボックスの書き方'],['save','保存とバックアップ','保存のしくみと、気をつけること'],['set','設定','机・ノートの紙・フォント・新しい付箋の色'],['terms','ご利用にあたって','利用規約・免責事項']];
+const MENU=[['use','使い方','付箋・シール・ページのめくり方'],['fmt','書式','太字やチェックボックスの書き方'],['save','保存とバックアップ','保存のしくみと、気をつけること'],['set','設定','机・ノートの紙・フォント・新しい付箋の色・初期化'],['terms','ご利用にあたって','利用規約・免責事項']];
 const MANUAL=`<div class="head"><div class="ttl" style="flex:1">使い方と設定</div></div><div class="mmenu">${MENU.map(([k,t,d])=>`<button class="mi" data-sheet="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
 const SHEETS={
  use:()=>`<h3>付箋</h3><ul>
@@ -591,7 +593,8 @@ const SHEETS={
 <li>このHTMLファイルを移動したり名前を変えたりすると、ノートが表示されなくなることがあります。そのときもバックアップファイルを読み込めば戻せます</li>
 <li>プライベートウィンドウ（シークレットモード）では、閉じると消えます</li>
 <li>バックアップファイルにはノートの文章がすべて入っています。人に渡すときは中身に気をつけてください</li>
-<li>大切な内容は、こまめに書き出しておくのがおすすめです</li></ul>`,
+<li>大切な内容は、こまめに書き出しておくのがおすすめです</li></ul>
+<h3>ノートを初期化する</h3><p>「設定」の一番下の「初期化する…」で、すべてのノートを消して、はじめて開いたときの状態に戻せます。初期化の前に、バックアップを書き出すかどうかを選べます。初期化すると「上書き保存」の保存先も忘れるので、バックアップのファイルが空のノートで上書きされることはありません。</p>`,
  set:()=>`<h3>机</h3><p>ノートを置いている机の色と柄を選べます。</p><div class="cols" style="margin-bottom:12px">${Object.entries(DESK_C).map(([k,[nm,hx]])=>`<button class="dkc${S.settings.desk.c===k?' on':''}" data-dc="${k}" style="background-color:${hx}" aria-label="${nm}" title="${nm}"></button>`).join('')}</div>
 <div class="cols">${Object.entries(DESK_P).map(([k,nm])=>`<button class="dkb dkp-${k}${S.settings.desk.p===k?' on':''}" data-dp="${k}" style="background-color:${DESK_C[S.settings.desk.c][1]}"><span>${nm}</span></button>`).join('')}</div>
 <h3>ノートの紙</h3><p>本文のページを罫線か方眼にできます。方眼はマス目の大きさも選べます。</p>
@@ -599,7 +602,9 @@ const SHEETS={
 <div class="cols">${Object.entries(GRID).map(([g,nm])=>`<button class="ppb${S.settings.paper.g===+g?' on':''}" data-pg="${g}" style="background:linear-gradient(var(--rule) 1px,transparent 1px) 0 0/${g/2}px ${g/2}px,linear-gradient(90deg,var(--rule) 1px,transparent 1px) 0 0/${g/2}px ${g/2}px,var(--paper)"${S.settings.paper.t==='grid'?'':' disabled'}><span>方眼・${nm}</span></button>`).join('')}</div>
 <h3>フォント</h3><p>選ぶとすぐにノート全体の文字が変わります。（インターネットにつながっていないときは、端末の標準フォントで表示されます）</p>
 <div class="fonts">${Object.entries(FONTS).map(([k,[nm]])=>`<label><input type="radio" name="font" value="${k}"${S.settings.font===k?' checked':''}><span>${nm}</span></label>`).join('')}</div>
-<h3>新しい付箋の色</h3><div class="cols">${Object.entries(COLORS).map(([k,nm])=>`<button class="chip${S.settings.newColor===k?' on':''}" data-nc="${k}" style="background:var(--${k})">${nm}</button>`).join('')}<button class="chip${S.settings.newColor==='random'?' on':''}" data-nc="random">ランダム</button></div>`,
+<h3>新しい付箋の色</h3><div class="cols">${Object.entries(COLORS).map(([k,nm])=>`<button class="chip${S.settings.newColor===k?' on':''}" data-nc="${k}" style="background:var(--${k})">${nm}</button>`).join('')}<button class="chip${S.settings.newColor==='random'?' on':''}" data-nc="random">ランダム</button></div>
+<div class="reset"><h3>すべてのノートを初期化</h3><p>表紙・すべてのページの付箋・リスト・シール・見出しを消して、はじめて開いたときの状態に戻します。机・紙・フォント・新しい付箋の色の設定はそのままです。消した内容は元に戻せないので、先にバックアップを書き出しておくことをおすすめします。</p>
+<button class="btn danger" id="resetBtn">初期化する…</button></div>`,
  terms:()=>`<ul>
 <li>本ツールは、思いついたことやアイデアを気軽に書きとめ、整理することを目的として作成しました。</li>
 <li>書いた内容は、お使いのブラウザの中だけに保存されます。作者に送られることはありません。</li>
@@ -695,8 +700,8 @@ const dlg=$('dlg');
 function dialog(title,msg,buttons,extra){
  $('dlgT').textContent=title;$('dlgM').textContent=msg;const x=$('dlgX');x.innerHTML='';if(extra)x.appendChild(extra);
  const b=$('dlgB');b.innerHTML='';
- buttons.forEach(([label,fn,ghost])=>{const e=document.createElement('button');e.className='btn'+(ghost?' ghost':'');e.textContent=label;e.onclick=()=>{dlg.classList.remove('on');fn&&fn()};b.appendChild(e)});
- dlg.classList.add('on');b.lastChild.focus();
+ buttons.forEach(([label,fn,ghost,danger])=>{const e=document.createElement('button');e.className='btn'+(ghost?' ghost':'')+(danger?' danger':'');e.textContent=label;e.onclick=()=>{dlg.classList.remove('on');fn&&fn()};b.appendChild(e)});
+ dlg.classList.add('on');(buttons.some(x=>x[3])?b.firstChild:b.lastChild).focus();
 }
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.classList.remove('on')});
 
@@ -709,18 +714,37 @@ async function exportFile(quick){
    if(!quick||!fileHandle)fileHandle=await window.showSaveFilePicker({id:'mihiraki-note',suggestedName:`見開きノート-${stamp()}.json`,types:[{description:'見開きノートのバックアップ',accept:{'application/json':['.json']}}]});
    const w=await fileHandle.createWritable();await w.write(json);await w.close();
    $('ovr').hidden=false;$('ovr').title=fileHandle.name+' に上書き';
-   showToast(`「${fileHandle.name}」に保存しました`,false);return;
-  }catch(err){if(err&&err.name==='AbortError')return;fileHandle=null}
+   showToast(`「${fileHandle.name}」に保存しました`,false);return true;
+  }catch(err){if(err&&err.name==='AbortError')return false;fileHandle=null}
  }
  try{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
   a.download=`見開きノート-${stamp()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  showToast('ダウンロードフォルダに書き出しました',false);
+  showToast('ダウンロードフォルダに書き出しました',false);return true;
  }catch(e){
   const ta=document.createElement('textarea');ta.value=json;ta.readOnly=true;
   dialog('バックアップ','ファイルを保存できない環境です。下の文字をすべてコピーして、テキストファイルに保存してください。',[['コピー',()=>{navigator.clipboard&&navigator.clipboard.writeText(json).catch(()=>{})},true],['閉じる']],ta);
+  return false;
  }
 }
+
+/* ---- すべてのノートの初期化 ---- */
+// 確認ダイアログでバックアップを勧め、書き出さずに進む場合はもう一度確認する。
+// 机・紙・フォント・新しい付箋の色の設定は残す。上書き保存の保存先と「元に戻す」は消す
+// （初期化後の Ctrl+S で、直前のバックアップを空のノートで上書きしないため）
+function resetAll(msg){
+ const keep=S.settings;S=sample();S.settings=keep;mside='r';removed=null;fileHandle=null;$('ovr').hidden=true;
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ sheet.hidden=true;$('q').value='';render();showToast(msg||'すべてのノートを初期化しました',false);
+}
+function askReset(){
+ const notes=S.pages.reduce((a,p)=>a+p.notes.length,0),stk=S.pages.reduce((a,p)=>a+p.stickers.length,0)+S.cover.stickers.length+S.manual.stickers.length;
+ dialog('すべてのノートを初期化しますか？',`表紙と全${S.pages.length}ページ（付箋${notes}枚・シール${stk}枚）を消して、はじめて開いたときの状態に戻します。消した内容は元に戻せません。先にバックアップを書き出しておくことをおすすめします。`,[
+  ['やめる',null,true],
+  ['書き出してから初期化',async()=>{if(await exportFile(false))resetAll('バックアップを書き出して、すべてのノートを初期化しました');else showToast('バックアップを書き出さなかったので、初期化していません',false)},true],
+  ['書き出さずに初期化',()=>dialog('本当に初期化しますか？','バックアップを書き出さずに初期化すると、今のノートの内容は二度と戻せません。',[['やめる',null,true],['初期化する',()=>resetAll(),false,true]]),false,true]]);
+}
+$('shB').addEventListener('click',e=>{if(e.target.closest('#resetBtn'))askReset()});
 $('exp').onclick=()=>exportFile(false);
 $('ovr').onclick=()=>exportFile(true);
 $('imp').onclick=()=>$('file').click();
