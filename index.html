@@ -594,7 +594,7 @@ const SHEETS={
 <li>プライベートウィンドウ（シークレットモード）では、閉じると消えます</li>
 <li>バックアップファイルにはノートの文章がすべて入っています。人に渡すときは中身に気をつけてください</li>
 <li>大切な内容は、こまめに書き出しておくのがおすすめです</li></ul>
-<h3>ノートを初期化する</h3><p>「設定」の一番下の「初期化する…」で、すべてのノートを消して、はじめて開いたときの状態に戻せます。初期化の前に、バックアップを書き出すかどうかを選べます。初期化すると「上書き保存」の保存先も忘れるので、バックアップのファイルが空のノートで上書きされることはありません。</p>`,
+<h3>ノートを初期化する</h3><p>「設定」の一番下の「初期化する…」で、すべてのノートを消して、何も書いていない白紙のノートにできます。初期化の前に、バックアップを書き出すかどうかを選べます。初期化すると「上書き保存」の保存先も忘れるので、バックアップのファイルが空のノートで上書きされることはありません。</p>`,
  set:()=>`<h3>机</h3><p>ノートを置いている机の色と柄を選べます。</p><div class="cols" style="margin-bottom:12px">${Object.entries(DESK_C).map(([k,[nm,hx]])=>`<button class="dkc${S.settings.desk.c===k?' on':''}" data-dc="${k}" style="background-color:${hx}" aria-label="${nm}" title="${nm}"></button>`).join('')}</div>
 <div class="cols">${Object.entries(DESK_P).map(([k,nm])=>`<button class="dkb dkp-${k}${S.settings.desk.p===k?' on':''}" data-dp="${k}" style="background-color:${DESK_C[S.settings.desk.c][1]}"><span>${nm}</span></button>`).join('')}</div>
 <h3>ノートの紙</h3><p>本文のページを罫線か方眼にできます。方眼はマス目の大きさも選べます。</p>
@@ -603,7 +603,7 @@ const SHEETS={
 <h3>フォント</h3><p>選ぶとすぐにノート全体の文字が変わります。（インターネットにつながっていないときは、端末の標準フォントで表示されます）</p>
 <div class="fonts">${Object.entries(FONTS).map(([k,[nm]])=>`<label><input type="radio" name="font" value="${k}"${S.settings.font===k?' checked':''}><span>${nm}</span></label>`).join('')}</div>
 <h3>新しい付箋の色</h3><div class="cols">${Object.entries(COLORS).map(([k,nm])=>`<button class="chip${S.settings.newColor===k?' on':''}" data-nc="${k}" style="background:var(--${k})">${nm}</button>`).join('')}<button class="chip${S.settings.newColor==='random'?' on':''}" data-nc="random">ランダム</button></div>
-<div class="reset"><h3>すべてのノートを初期化</h3><p>表紙・すべてのページの付箋・リスト・シール・見出しを消して、はじめて開いたときの状態に戻します。机・紙・フォント・新しい付箋の色の設定はそのままです。消した内容は元に戻せないので、先にバックアップを書き出しておくことをおすすめします。</p>
+<div class="reset"><h3>すべてのノートを初期化</h3><p>表紙・すべてのページの付箋・リスト・シール・見出しを消して、何も書いていない白紙のノート（本文2ページ）にします。机・紙・フォント・新しい付箋の色の設定はそのままです。消した内容は元に戻せないので、先にバックアップを書き出しておくことをおすすめします。</p>
 <button class="btn danger" id="resetBtn">初期化する…</button></div>`,
  terms:()=>`<ul>
 <li>本ツールは、思いついたことやアイデアを気軽に書きとめ、整理することを目的として作成しました。</li>
@@ -730,16 +730,16 @@ async function exportFile(quick){
 
 /* ---- すべてのノートの初期化 ---- */
 // 確認ダイアログでバックアップを勧め、書き出さずに進む場合はもう一度確認する。
-// 机・紙・フォント・新しい付箋の色の設定は残す。上書き保存の保存先と「元に戻す」は消す
+// 初期化後は白紙のノート（サンプルの付箋や表紙のシールもなし、本文2ページ）。机・紙・フォント・新しい付箋の色の設定は残す。上書き保存の保存先と「元に戻す」は消す
 // （初期化後の Ctrl+S で、直前のバックアップを空のノートで上書きしないため）
 function resetAll(msg){
- const keep=S.settings;S=sample();S.settings=keep;mside='r';removed=null;fileHandle=null;$('ovr').hidden=true;
+ S={cur:0,settings:S.settings,manual:{stickers:[]},cover:{t:'ノート',s:'',c:'lav',stickers:[]},pages:[blankPage(),blankPage()]};mside='r';removed=null;fileHandle=null;$('ovr').hidden=true;
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  sheet.hidden=true;$('q').value='';render();showToast(msg||'すべてのノートを初期化しました',false);
 }
 function askReset(){
  const notes=S.pages.reduce((a,p)=>a+p.notes.length,0),stk=S.pages.reduce((a,p)=>a+p.stickers.length,0)+S.cover.stickers.length+S.manual.stickers.length;
- dialog('すべてのノートを初期化しますか？',`表紙と全${S.pages.length}ページ（付箋${notes}枚・シール${stk}枚）を消して、はじめて開いたときの状態に戻します。消した内容は元に戻せません。先にバックアップを書き出しておくことをおすすめします。`,[
+ dialog('すべてのノートを初期化しますか？',`表紙と全${S.pages.length}ページ（付箋${notes}枚・シール${stk}枚）を消して、何も書いていない白紙のノートにします。消した内容は元に戻せません。先にバックアップを書き出しておくことをおすすめします。`,[
   ['やめる',null,true],
   ['書き出してから初期化',async()=>{if(await exportFile(false))resetAll('バックアップを書き出して、すべてのノートを初期化しました');else showToast('バックアップを書き出さなかったので、初期化していません',false)},true],
   ['書き出さずに初期化',()=>dialog('本当に初期化しますか？','バックアップを書き出さずに初期化すると、今のノートの内容は二度と戻せません。',[['やめる',null,true],['初期化する',()=>resetAll(),false,true]]),false,true]]);
