@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>見開きノート</title>
+<meta name="description" content="見開きのノートに書いて、付箋やシールを貼れるメモアプリ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#fdfbf4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a211c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="見開きノート">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
@@ -606,6 +615,9 @@ const SHEETS={
 <p>「読み込み」でこのファイルを選ぶと、今のノートを<b>置き換える</b>か、今のノートの<b>後ろに追加</b>するかを選べます。</p>
 <h3>保存先</h3><ul><li>ChromeとEdgeでは、書き出すときに保存する場所と名前を選べます。そのあとは「上書き保存」かCtrl+S（Macは⌘+S）で同じファイルに保存できます。上書き保存の相手は、ページを開き直すと忘れます</li>
 <li>SafariやFirefoxでは、ダウンロードフォルダに保存されます</li></ul>
+<h3>ホーム画面に追加して使う</h3><p>ブラウザのメニューの「ホーム画面に追加」（Androidでは「アプリをインストール」と出ることもあります）で、アプリのように開けます。一度開いたあとは、インターネットにつながっていなくても使えます。</p>
+<ul><li>iPhone・iPadでは、ホーム画面から開いたノートと、Safariで開いたノートは別々に保存されます。Safariで書いていた内容をホーム画面のほうで使うときは、Safariで「書き出し」をして、ホーム画面のほうで「読み込み」をしてください</li>
+<li>Androidでは、Chromeで開いたときと同じノートが表示されます</li></ul>
 <h3>気をつけること</h3><ul>
 <li>ブラウザの閲覧データ（サイトデータ）を消すと、ノートも消えます</li>
 <li>別のブラウザや別の端末とは共有されません。移すときはバックアップファイルを使ってください</li>
@@ -828,6 +840,10 @@ document.addEventListener('keydown',e=>{
 applyFont();applyDesk();applyPaper();
 render();
 }
+</script>
+<script>
+// ホーム画面に追加したとき、オフラインでも開けるようにする（sw.js）
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
