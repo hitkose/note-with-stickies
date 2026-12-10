@@ -63,6 +63,9 @@ button,input,select{font:inherit}
  .acts .search{width:100%}
 }
 .bar h1{font:700 20px/1.1 var(--fh);margin:0 auto 0 0;letter-spacing:.04em}
+.bar h1{display:flex;align-items:baseline;gap:10px}
+.bar h1 small{font:600 14px/1.2 var(--fb);letter-spacing:0;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:14em}
+.bar h1 span{flex:none}
 .search{height:40px;width:min(220px,100%);padding:0 14px;border-radius:20px;border:1px solid color-mix(in srgb,var(--barink) 25%,transparent);background:transparent;color:inherit;font-size:16px}
 .btn{height:44px;padding:0 16px;border-radius:22px;border:0;background:#2b2622;color:#fdfbf4;cursor:pointer;font-weight:600}
 :root[data-theme=dark] .btn{background:#efe8dc;color:#2b2622}
@@ -204,6 +207,15 @@ box-shadow:0 2px 6px #0003,inset 0 0 0 5px #fdfbf4,inset 0 0 0 6.5px #c9bfae}
 .fonts input{width:18px;height:18px;accent-color:#2b2622}
 .cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .cols .chip.on{outline:2.5px solid #2b2622;outline-offset:1px}
+/* ノート一覧 */
+.shelf{display:grid;gap:8px;margin:12px 0 16px}
+.bk{display:flex;align-items:center;gap:8px;padding-right:12px;border:1px solid var(--rule);border-radius:10px;background:#ffffff80}
+.bk.on{border-color:#2b2622;background:#fff}
+.bko{flex:1;display:flex;align-items:center;gap:14px;padding:10px 4px 10px 14px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.bko i{flex:none;width:34px;height:46px;border-radius:3px 6px 6px 3px;background:linear-gradient(to right,#00000040,#0000 16%),var(--cv);box-shadow:0 1px 3px #0004}
+.bko b{display:block;background:none;font:700 18px/1.3 var(--fh);overflow-wrap:anywhere}.bko span span{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.bk .chip{flex:none}
+.sheet-b .btn{background:#2b2622!important;color:#fdfbf4!important}
 /* 使い方 */
 .mbody{flex:1;overflow:auto;padding:10px 26px 22px 40px;font-size:15px}
 .mbody h3{font:700 17px/1.4 var(--fh);margin:12px 0 4px}
@@ -248,9 +260,11 @@ nav .btn:disabled{opacity:.35;cursor:default}
 .box .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .box .btn{background:#2b2622;color:#fdfbf4}.box .btn.ghost{background:transparent;color:#2b2622}
 .box textarea{width:100%;height:140px;font:13px/1.4 monospace;margin-bottom:12px}
-.toast{position:fixed;left:50%;top:78px;transform:translate(-50%,-180px);background:#2b2622;color:#fdfbf4;padding:8px 18px;border-radius:24px;
+.toast{position:fixed;left:50%;top:78px;transform:translate(-50%,-180px);touch-action:pan-y;user-select:none;-webkit-user-select:none;background:#2b2622;color:#fdfbf4;padding:8px 18px;border-radius:24px;
 display:flex;gap:12px;align-items:center;transition:transform .25s;box-shadow:0 6px 20px #0005;z-index:90;min-height:52px}
-.toast.on{transform:translate(-50%,0)}
+.toast.on{transform:translate(calc(-50% + var(--dx,0px)),0)}
+.toast.held{transition:none}
+.toast.gone{opacity:0;transition:transform .2s,opacity .2s}
 .toast{width:max-content;max-width:calc(100vw - 24px)}
 .toast span{min-width:0}
 .toast button{flex:none;white-space:nowrap;height:36px;border:0;border-radius:18px;padding:0 14px;background:#fff1a8;color:#2b2622;font-weight:600;cursor:pointer;margin-right:-10px}
@@ -269,13 +283,14 @@ display:flex;gap:12px;align-items:center;transition:transform .25s;box-shadow:0 
 </head>
 <body>
 <header class="bar">
- <h1>見開きノート</h1>
+ <h1><span>見開きノート</span><small id="bkName" hidden></small></h1>
  <button class="btn ghost menu" id="menuBtn" aria-expanded="false" aria-controls="acts">メニュー</button>
  <div class="acts" id="acts">
  <input class="search" id="q" type="search" placeholder="付箋を探す" aria-label="付箋を検索">
  <button class="btn" id="add">＋ 付箋</button>
  <button class="btn" id="addL">＋ リスト</button>
  <button class="btn ghost" id="stkBtn">シール</button>
+ <button class="btn ghost" id="shelfBtn">ノート一覧</button>
  <button class="btn ghost" id="exp">書き出し</button>
  <button class="btn ghost" id="ovr" hidden>上書き保存</button>
  <button class="btn ghost" id="imp">読み込み</button>
@@ -358,7 +373,7 @@ const md=src=>src.split('\n').map((l,i)=>{let m;
 /* ---- データ ---- */
 const str=v=>typeof v==='string'?v:'',arr=v=>Array.isArray(v)?v:[];
 const num=(v,a,b,f)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):f;
-const FONTS={std:['標準（Klee One＋しっぽり明朝）'],klee:['Klee One','Klee One','400;600'],zenmaru:['Zen Maru Gothic','Zen Maru Gothic','400;700'],mplus:['M PLUS Rounded 1c','M PLUS Rounded 1c','400;700'],kiwi:['Kiwi Maru','Kiwi Maru','400;500'],yomogi:['Yomogi','Yomogi','400'],kurenaido:['Zen Kurenaido','Zen Kurenaido','400'],mincho:['しっぽり明朝','Shippori Mincho','400;700'],system:['端末の標準フォント','','']};
+const FONTS={std:['標準（Klee One＋しっぽり明朝）'],klee:['Klee One','Klee One','400;600'],zenmaru:['Zen Maru Gothic','Zen Maru Gothic','400;700'],mplus:['M PLUS Rounded 1c','M PLUS Rounded 1c','400;700'],kiwi:['Kiwi Maru','Kiwi Maru','400;500'],yomogi:['Yomogi','Yomogi','400'],kurenaido:['Zen Kurenaido','Zen Kurenaido','400'],zenkaku:['Zen Kaku Gothic New','Zen Kaku Gothic New','400;700'],zenold:['Zen Old Mincho','Zen Old Mincho','400;700'],mincho:['しっぽり明朝','Shippori Mincho','400;700'],system:['端末の標準フォント','','']};
 const DESK_C={walnut:['胡桃','#5a4134'],oak:['オーク','#a9825a'],white:['白木','#e6ddcf',1],gray:['グレー','#6d7177'],navy:['紺','#2f3b55'],green:['深緑','#3d5a48'],rose:['桜','#d9b5b2',1],sky:['空色','#a9c4d8',1],black:['黒','#26221f']};
 const DESK_P={plain:'無地',wood:'木目',linen:'リネン',gingham:'ギンガム',marble:'大理石',mat:'カッターマット',cork:'コルク'};
 const GRID={16:'細かい',24:'ふつう',32:'大きめ'};
@@ -381,9 +396,27 @@ const sample=()=>{const now=Date.now();return{cur:0,settings:cleanSet(),manual:{
  pages:[{title:'はじめに',stickers:[{id:uid(),k:'sparkle',x:78,y:6,s:44,r:0}],notes:[
   {id:uid(),x:8,y:5,c:'y',r:-1,t:'今日やること',b:'- [x] 付箋を貼ってみる\n- [ ] シールを貼ってみる\n- [ ] 付箋を隣のページに運ぶ',u:now,pt:'none',sh:'sq'},
   {id:uid(),x:44,y:40,c:'v',r:1.2,t:'サンプル',b:'**太字**や==マーカー==も使えます。\n書き方は「使い方と設定」ページに。',u:now,pt:'dot',sh:'rd'}]},blankPage()]}};
-let S;
-try{S=norm(JSON.parse(localStorage.getItem(KEY)))}catch(e){try{S=norm(JSON.parse(localStorage.getItem(OLD)))}catch(e2){S=norm(sample())}}
-let timer;const save=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)};
+/* 本棚：1冊につき1つのキーで保存する。1冊目（main）は、1冊だけだった頃のキーをそのまま使う */
+const SHELF='mihiraki-shelf-v1',bookKey=id=>id==='main'?KEY:KEY+':'+id;
+const loadKey=k=>{try{return norm(JSON.parse(localStorage.getItem(k)))}catch(e){return null}};
+const loadBook=id=>loadKey(bookKey(id));
+// 一覧は並び順と「最後に開いていたノート」だけを持つ。一覧から漏れているノートが保存されていれば拾う
+function readShelf(){
+ try{
+  let v=null;try{v=JSON.parse(localStorage.getItem(SHELF))}catch(e){}
+  const saved=Object.keys(localStorage).filter(k=>k===KEY||k.startsWith(KEY+':')).map(k=>k===KEY?'main':k.slice(KEY.length+1));
+  const ids=[...new Set(arr(v&&v.ids))].filter(id=>saved.includes(id));
+  saved.forEach(id=>{if(!ids.includes(id))id==='main'?ids.unshift(id):ids.push(id)});
+  return{ids,cur:v&&v.cur};
+ }catch(e){return{ids:[],cur:null}}
+}
+const writeShelf=(ids,cur)=>{try{localStorage.setItem(SHELF,JSON.stringify({ids,cur}))}catch(e){}};
+let S,bookId,bookCount;
+{const {ids,cur}=readShelf();bookId=ids.includes(cur)?cur:ids[0]||'main';bookCount=ids.length;S=loadBook(bookId)||(!ids.length&&loadKey(OLD))||norm(sample())}
+let timer;
+const flush=()=>{clearTimeout(timer);try{localStorage.setItem(bookKey(bookId),JSON.stringify(S));return true}catch(e){return false}};
+const save=()=>{clearTimeout(timer);timer=setTimeout(flush,250)};
+const bookIds=()=>{const {ids}=readShelf();if(!ids.includes(bookId))bookId==='main'?ids.unshift(bookId):ids.push(bookId);return ids};
 const pageOf=p=>p===1?S.cover:p===2?S.manual:S.pages[p-3];
 const lastSpread=()=>1+S.pages.length/2;
 const spreadOf=p=>p<=1?0:p===2?1:Math.floor((p+1)/2);
@@ -394,18 +427,25 @@ const shown=()=>pair(S.cur)[S.cur>=2&&mside==='l'?0:1];
 const visible=p=>single()?p===shown():pair(S.cur).includes(p);
 function setPage(p){S.cur=spreadOf(p);mside=(S.cur>=2&&pair(S.cur)[0]===p)?'l':'r'}
 function step(dir,allowAdd){
- if(!single()){const n=S.cur+dir;if(n<0)return false;if(dir<0)dropEmpty();if(n>lastSpread()){if(!allowAdd)return false;S.pages.push(blankPage(),blankPage())}S.cur=n;return true}
- if(dir>0){if(S.cur>=2&&mside==='l'){mside='r';return true}
-  if(S.cur===lastSpread()){if(!allowAdd)return false;S.pages.push(blankPage(),blankPage())}S.cur++;mside=S.cur>=2?'l':'r';return true}
- if(S.cur>=2&&mside==='r'){mside='l';return true}
- if(S.cur===0)return false;dropEmpty();S.cur--;mside='r';return true}
-// 最後の見開きが両ページとも空なら、前へ戻るときに削除する（見開きは最低1つ残す。ドラッグ中は消さない）
+ const one=single();
+ // スマホで同じ見開きの中を動くだけのとき
+ if(one&&S.cur>=2&&mside===(dir>0?'l':'r')){mside=dir>0?'r':'l';return true}
+ if(dir<0){if(S.cur===0)return false;dropEmpty();S.cur--;mside='r';return true}
+ if(S.cur===lastSpread()){if(!allowAdd)return false;
+  if(isEmptySpread(S.cur)){showToast('この見開きはまだ白紙です',false);return false}
+  S.pages.push(blankPage(),blankPage())}
+ if(!dropEmpty())S.cur++;
+ mside=S.cur>=2?'l':'r';return true}
+const isEmptySpread=s=>s>=2&&S.pages.slice(2*s-4,2*s-2).every(pg=>!pg.title.trim()&&!pg.notes.length&&!pg.stickers.length);
+// いまの見開きが両ページとも空なら、左右へ移動するときに削除する（見開きは最低1つ残す。ドラッグ中は消さない）
 function dropEmpty(){
- if(drag||S.cur!==lastSpread()||S.pages.length<=2)return;
- if(!S.pages.slice(-2).every(pg=>!pg.title.trim()&&!pg.notes.length&&!pg.stickers.length))return;
- S.pages.splice(-2);showToast('何も書いていない見開きを削除しました',false)}
+ if(drag||S.pages.length<=2||!isEmptySpread(S.cur))return false;
+ const at=2*S.cur-4,pages=S.pages.splice(at,2);
+ // 直前にはがしたものがこの見開きにあれば、「元に戻す」で一緒に戻す
+ removed={at,pages,item:removed&&removed.item&&spreadOf(removed.p)===S.cur?removed:null};
+ showToast('何も書いていない見開きを削除しました',true);return true}
 mq.addEventListener('change',()=>render());
-let lastP=3,removed=null,toastT,fileHandle=null;
+let lastP=3,removed=null,toastT;const fileHandles=new Map();
 
 /* ---- 付箋 ---- */
 const textOf=frag=>{let s='';const walk=n=>n.childNodes.forEach(c=>{if(c.nodeType===3)s+=c.data;else if(c.nodeName==='BR')s+='\n';else{if(/^(DIV|P)$/.test(c.nodeName)&&s&&!s.endsWith('\n'))s+='\n';walk(c)}});walk(frag);return s};
@@ -611,16 +651,19 @@ const SHEETS={
 <h3>ページ</h3><ul><li>スマホやタブレットでは、ページを左右にスワイプしてもめくれます</li>
 <li>スマホでは1ページずつ表示します。PCで作ったノートの付箋が重なる場合は、表示のときだけ自動で下にずらして並べます（PCでの配置は変わりません）</li>
 <li>下の ‹ › か、キーボードの ← → でめくります。最後の見開きで「＋」を押すと2ページ増えます</li>
+<li>両ページとも何も書いていない見開きは、左右にめくって離れると削除されます（最後の1見開きは残ります）。直後の「元に戻す」で戻せます</li>
 <li>本文のページの上にある見出しはクリックして書き換えられます</li>
 <li>上の検索欄に言葉を入れると、合わない付箋が薄くなり、ほかのページで見つかった付箋はページ番号で案内されます</li></ul>
-<h3>はがした付箋を戻す</h3><p>はがした直後に出る「元に戻す」を押すと戻ります。</p>`,
+<h3>ノートを何冊も使う</h3><ul><li>上の「ノート一覧」で、ノートの切り替え・追加・削除ができます</li>
+<li>ノートの名前と色は表紙で変えられます。机・紙・フォントなどの設定はノートごとに覚えます</li></ul>
+<h3>はがした付箋を戻す</h3><p>はがした直後に出る「元に戻す」を押すと戻ります。メッセージは右にスワイプすると消せます。</p>`,
  fmt:()=>`<p>付箋の本文に次のように書くと、外をクリックしたときに見た目が変わります。文字の大きさは、見出し以外は変わりません。</p>
 <table class="mt"><tbody>${MANUAL_ROWS.map(r=>`<tr><td><code>${esc(r)}</code></td><td>${md(r)}</td></tr>`).join('')}</tbody></table>
 <p style="margin-top:12px">箇条書き・番号付き・チェックの行でEnterを押すと、次の行も同じ形で始まります。何も書かずにもう一度Enterを押すと終わります。</p>`,
  save:()=>`<h3>自動保存</h3><p>書いた内容は、いま使っているブラウザの中に自動で保存されます。インターネット上のサーバーには送られません。</p>
-<h3>バックアップファイル（JSON）</h3><p>「書き出し」を押すと、表紙・すべてのページの付箋とシール・設定が、1つの <code>.json</code> ファイルにまとまります。JSONは文字だけでできたデータの形式で、メモ帳などでも開けますが、書き換えると読み込めなくなることがあります。</p>
-<p>「読み込み」でこのファイルを選ぶと、今のノートを<b>置き換える</b>か、今のノートの<b>後ろに追加</b>するかを選べます。</p>
-<h3>保存先</h3><ul><li>ChromeとEdgeでは、書き出すときに保存する場所と名前を選べます。そのあとは「上書き保存」かCtrl+S（Macは⌘+S）で同じファイルに保存できます。上書き保存の相手は、ページを開き直すと忘れます</li>
+<h3>バックアップファイル（JSON）</h3><p>「書き出し」を押すと、いま開いているノート1冊の表紙・すべてのページの付箋とシール・設定が、1つの <code>.json</code> ファイルにまとまります。ファイル名にはノートの名前が入ります。何冊もあるときは、1冊ずつ開いて書き出してください。JSONは文字だけでできたデータの形式で、メモ帳などでも開けますが、書き換えると読み込めなくなることがあります。</p>
+<p>「読み込み」でこのファイルを選ぶと、<b>新しいノートにする</b>か、今のノートの<b>後ろに追加</b>するか、今のノートを<b>置き換える</b>かを選べます。</p>
+<h3>保存先</h3><ul><li>ChromeとEdgeでは、書き出すときに保存する場所と名前を選べます。そのあとは「上書き保存」かCtrl+S（Macは⌘+S）で同じファイルに保存できます。上書き保存の相手はノートごとに覚え、ページを開き直すと忘れます</li>
 <li>SafariやFirefoxでは、ダウンロードフォルダに保存されます</li></ul>
 <h3>ホーム画面に追加して使う</h3><p>ブラウザのメニューの「ホーム画面に追加」（Androidでは「アプリをインストール」と出ることもあります）で、アプリのように開けます。一度開いたあとは、インターネットにつながっていなくても使えます。</p>
 <ul><li>iPhone・iPadでは、ホーム画面から開いたノートと、Safariで開いたノートは別々に保存されます。Safariで書いていた内容をホーム画面のほうで使うときは、Safariで「書き出し」をして、ホーム画面のほうで「読み込み」をしてください</li>
@@ -649,7 +692,7 @@ const SHEETS={
 <li>本ツールは自由に改変していただいてかまいません。</li>
 <li>ご要望は作者までお寄せください。</li></ul>`};
 const sheet=$('sheet');
-function openSheet(k){closePop();const t=MENU.find(m=>m[0]===k);$('shT').textContent=t?t[1]:'';$('shB').innerHTML=SHEETS[k]();sheet.hidden=false;$('shB').scrollTop=0;$('shX').focus()}
+function openSheet(k){closePop();const t=MENU.find(m=>m[0]===k);$('shT').textContent=t?t[1]:'ノート一覧';$('shB').innerHTML=SHEETS[k]();sheet.hidden=false;$('shB').scrollTop=0;$('shX').focus()}
 $('shX').onclick=()=>{sheet.hidden=true};
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.hidden=true});
 $('shB').addEventListener('change',e=>{if(e.target.name==='font'){S.settings.font=e.target.value;applyFont();save()}});
@@ -696,7 +739,7 @@ function fill(slot,p,side){
  if(!pg.notes.length&&!pg.stickers.length)a.insertAdjacentHTML('beforeend','<div class="empty">ダブルクリックで付箋を貼る</div>');
 }
 function render(){
- closePop();const s=S.cur,[a,b]=pair(s);book.classList.toggle('opening',s===0);
+ closePop();showName();const s=S.cur,[a,b]=pair(s);book.classList.toggle('opening',s===0);
  if(s<2)mside='r';const one=single();book.classList.toggle('single',one);
  fill(slotL,a,'l');fill(slotR,b,'r');
  if(one){slotL.hidden=mside!=='l';slotR.hidden=mside!=='r';book.querySelectorAll('.page:not([hidden]) .area').forEach(arrange)}
@@ -756,8 +799,32 @@ function openPop(anchor,html){pop.innerHTML=html;pop.hidden=false;popAnchor=anch
  pop.style.left=Math.min(Math.max(8,r.left),innerWidth-w-8)+'px';pop.style.top=y+'px'}
 function closePop(){pop.hidden=true;popAnchor=null}
 document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!(popAnchor&&popAnchor.contains(e.target)))closePop()},true);
-function showToast(msg,undo){$('toastM').textContent=msg;$('undo').hidden=!undo;const t=$('toast');t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),5000)}
-$('undo').onclick=()=>{if(!removed)return;pageOf(removed.p)[removed.kind].splice(removed.idx,0,removed.item);setPage(removed.p);removed=null;save();render();$('toast').classList.remove('on')};
+const toast=$('toast');
+// 消えたあとは「元に戻す」も無効にする
+function hideToast(){clearTimeout(toastT);toast.classList.remove('on');removed=null}
+function showToast(msg,undo){clearTimeout(toastT);tsw=null;toast.classList.remove('held','gone');toast.style.removeProperty('--dx');
+ $('toastM').textContent=msg;$('undo').hidden=!undo;if(!undo)removed=null;toast.classList.add('on');toastT=setTimeout(hideToast,5000)}
+$('undo').onclick=()=>{const r=removed;if(!r)return;
+ const put=o=>pageOf(o.p)[o.kind].splice(o.idx,0,o.item);
+ if(r.pages){S.pages.splice(r.at,0,...r.pages);if(r.item)put(r.item);setPage(r.item?r.item.p:r.at+3)}
+ else{put(r);setPage(r.p)}
+ hideToast();save();render()};
+/* 右にスワイプして消す */
+let tsw=null;
+toast.addEventListener('pointerdown',e=>{if(e.button>0||!toast.classList.contains('on')||toast.classList.contains('gone'))return;tsw={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId,dx:0,live:false}});
+toast.addEventListener('pointermove',e=>{if(!tsw||e.pointerId!==tsw.id)return;
+ const dx=e.clientX-tsw.x;
+ if(!tsw.live){if(dx<8||dx<Math.abs(e.clientY-tsw.y))return;tsw.live=true;clearTimeout(toastT);toast.setPointerCapture(e.pointerId);toast.classList.add('held')}
+ tsw.dx=Math.max(0,dx);toast.style.setProperty('--dx',tsw.dx+'px')});
+const endToast=e=>{if(!tsw||e.pointerId!==tsw.id)return;const t=tsw;tsw=null;if(!t.live)return;
+ toast.classList.remove('held');
+ // スワイプの終わりに「元に戻す」が押されないようにする
+ const stop=ev=>{ev.stopPropagation();ev.preventDefault()};toast.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>toast.removeEventListener('click',stop,true),50);
+ if(e.type==='pointerup'&&(t.dx>70||(t.dx>25&&t.dx/(Date.now()-t.t)>.4))){
+  toast.classList.add('gone');toast.style.setProperty('--dx',innerWidth+'px');removed=null;
+  toastT=setTimeout(()=>{toast.classList.add('held');toast.classList.remove('on','gone');toast.style.removeProperty('--dx');void toast.offsetWidth;toast.classList.remove('held')},220)}
+ else{toast.style.removeProperty('--dx');toastT=setTimeout(hideToast,3000)}};
+toast.addEventListener('pointerup',endToast);toast.addEventListener('pointercancel',endToast);
 const dlg=$('dlg');
 function dialog(title,msg,buttons,extra){
  $('dlgT').textContent=title;$('dlgM').textContent=msg;const x=$('dlgX');x.innerHTML='';if(extra)x.appendChild(extra);
@@ -769,19 +836,24 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.classList.remove('on')});
 
 /* ---- 書き出し・読み込み ---- */
 const payload=()=>JSON.stringify({app:'mihiraki-note',version:2,exported:new Date().toISOString(),data:{settings:S.settings,cover:S.cover,manual:S.manual,pages:S.pages}},null,1);
+// ファイル名に使えない文字は _ にする
+const fileName=()=>{const t=Array.from(S.cover.t.replace(/[\\/:*?"<>|~\u0000-\u001f\u007f]/g,'_').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,' ')).slice(0,40).join('').replace(/^[ .]+|[ .]+$/g,'');
+ return `見開きノート-${t?t+'-':''}${stamp()}.json`};
+function syncOverwrite(){const h=fileHandles.get(bookId);$('ovr').hidden=!h;$('ovr').title=h?h.name+' に上書き':''}
 async function exportFile(quick){
- const json=payload();
+ const json=payload(),id=bookId;
  if(window.showSaveFilePicker){
   try{
-   if(!quick||!fileHandle)fileHandle=await window.showSaveFilePicker({id:'mihiraki-note',suggestedName:`見開きノート-${stamp()}.json`,types:[{description:'見開きノートのバックアップ',accept:{'application/json':['.json']}}]});
+   let fileHandle=quick&&fileHandles.get(id);
+   if(!fileHandle)fileHandle=await window.showSaveFilePicker({id:'mihiraki-note',suggestedName:fileName(),types:[{description:'見開きノートのバックアップ',accept:{'application/json':['.json']}}]});
    const w=await fileHandle.createWritable();await w.write(json);await w.close();
-   $('ovr').hidden=false;$('ovr').title=fileHandle.name+' に上書き';
+   fileHandles.set(id,fileHandle);syncOverwrite();
    showToast(`「${fileHandle.name}」に保存しました`,false);return;
-  }catch(err){if(err&&err.name==='AbortError')return;fileHandle=null}
+  }catch(err){if(err&&err.name==='AbortError')return;fileHandles.delete(id);syncOverwrite()}
  }
  try{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
-  a.download=`見開きノート-${stamp()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  a.download=fileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   showToast('ダウンロードフォルダに書き出しました',false);
  }catch(e){
   const ta=document.createElement('textarea');ta.value=json;ta.readOnly=true;
@@ -796,12 +868,50 @@ $('file').addEventListener('change',e=>{
  f.text().then(t=>{
   let d;try{d=norm(JSON.parse(t))}catch(err){dialog('読み込めませんでした','見開きノートのバックアップファイルではないようです。',[['閉じる']]);return}
   const cnt=d.pages.reduce((a,p)=>a+p.notes.length,0);
-  dialog('バックアップを読み込む',`ノート${d.pages.length}ページ・付箋${cnt}枚が入っています。今のノートをどうしますか？`,[
+  dialog('バックアップを読み込む',`ノート${d.pages.length}ページ・付箋${cnt}枚が入っています。新しいノートとして一覧に加えるか、いま開いている「${bookName(S)}」に入れるかを選べます。`,[
    ['やめる',null,true],
    ['後ろに追加',()=>{const at=S.pages.length+3;S.pages.push(...d.pages);if(S.pages.length%2)S.pages.push(blankPage());setPage(at);save();render();showToast('バックアップを後ろに追加しました',false)},true],
-   ['置き換える',()=>{S=d;S.cur=0;mside='r';applyFont();applyDesk();applyPaper();save();render();showToast('バックアップで置き換えました',false)}]]);
+   ['置き換える',()=>{S=d;S.cur=0;mside='r';applyFont();applyDesk();applyPaper();save();render();showToast('バックアップで置き換えました',false)},true],
+   ['新しいノートにする',()=>{if(addBook(d))showToast('新しいノートとして読み込みました',false)}]]);
  });
 });
+
+/* ---- ノート一覧（本棚） ---- */
+const bookName=b=>b.cover.t.trim()||'無題のノート';
+function showName(){const el=$('bkName');el.hidden=bookCount<2;el.textContent=bookName(S);el.title=bookName(S);document.title=bookCount<2?'見開きノート':`${bookName(S)}｜見開きノート`}
+const saveFailed=()=>dialog('保存できませんでした','ブラウザに保存できないため、ノートを切り替えずに止めました。「書き出し」でバックアップしてから、使わないノートを減らしてみてください。',[['閉じる']]);
+// ノートを開く。S を差し替えるので、前のノートの保存は呼ぶ側で済ませておく
+function adopt(id,d,ids){
+ clearTimeout(timer);bookId=id;S=d;mside='l';lastP=3;hideToast();$('q').value='';menuDot();
+ writeShelf(ids,id);bookCount=ids.length;syncOverwrite();applyFont();applyDesk();applyPaper();render()}
+function openBook(id){
+ if(id!==bookId){const d=loadBook(id);if(!d){dialog('開けませんでした','このノートのデータを読み取れませんでした。',[['閉じる']]);return}
+  if(!flush()){saveFailed();return}adopt(id,d,bookIds())}
+ sheet.hidden=true}
+function addBook(d){
+ const id=uid();if(!flush()){saveFailed();return false}
+ const ids=bookIds();try{localStorage.setItem(bookKey(id),JSON.stringify(d))}catch(e){saveFailed();return false}
+ d.cur=0;adopt(id,d,[...ids,id]);sheet.hidden=true;return true}
+function newBook(){
+ const ids=bookIds(),names=ids.map(id=>id===bookId?S:loadBook(id)).filter(Boolean).map(bookName),cs=Object.keys(COVERS);
+ let k=ids.length+1;while(names.includes('ノート'+k))k++;
+ if(!addBook(norm({cover:{t:'ノート'+k,c:cs[(cs.indexOf(S.cover.c)+1)%cs.length]},settings:S.settings,pages:[blankPage()]})))return;
+ const t=book.querySelector('.ctl');if(t){t.focus();getSelection().selectAllChildren(t)}}
+function removeBook(id){
+ const d=id===bookId?S:loadBook(id),nm=d?bookName(d):'開けないノート';
+ dialog('ノートを削除',`「${nm}」を、すべてのページ・付箋・シールごと削除します。元に戻せません。残しておきたいときは、先に「書き出し」をしてください。`,[
+  ['削除する',()=>{const ids=bookIds().filter(x=>x!==id);
+   if(id===bookId){const to=ids.find(x=>loadBook(x));if(!to){dialog('削除できませんでした','ほかに開けるノートがないため、削除しませんでした。',[['閉じる']]);return}adopt(to,loadBook(to),ids)}
+   else{writeShelf(ids,bookId);bookCount=ids.length;showName()}
+   try{localStorage.removeItem(bookKey(id))}catch(e){}
+   fileHandles.delete(id);$('shB').innerHTML=SHEETS.shelf();showToast(`「${nm}」を削除しました`,false)},true],['やめる']])}
+SHEETS.shelf=()=>{const ids=bookIds();return `<div class="shelf">${ids.map(id=>{const on=id===bookId,b=on?S:loadBook(id);
+ return `<div class="bk${on?' on':''}"><button class="bko" data-bk="${esc(id)}"${on?' aria-current="true"':''}><i style="--cv:${b?COVERS[b.cover.c][1]:'#b8aea4'}"></i><span><b>${b?esc(bookName(b)):'開けないノート'}</b><span>${b?`${on?'開いています・':''}${b.cover.s.trim()?esc(b.cover.s.trim())+'・':''}${b.pages.length}ページ・付箋${b.pages.reduce((a,p)=>a+p.notes.length,0)}枚`:'データを読み取れません'}</span></span></button>${ids.length>1?`<button class="chip danger" data-bkrm="${esc(id)}" aria-label="${b?esc(bookName(b)):'開けないノート'}を削除">削除</button>`:''}</div>`}).join('')}</div>
+<button class="btn" data-bknew>＋ 新しいノート</button>
+<p style="margin-top:16px">ノートの名前と色は、それぞれの表紙で変えられます。「書き出し」で保存されるのは、いま開いているノート1冊です。</p>`};
+$('shelfBtn').onclick=()=>openSheet('shelf');
+$('shB').addEventListener('click',e=>{const b=e.target.closest('[data-bk],[data-bkrm],[data-bknew]');if(!b)return;
+ if(b.dataset.bk)openBook(b.dataset.bk);else if(b.dataset.bkrm)removeBook(b.dataset.bkrm);else newBook()});
 
 /* ---- 操作 ---- */
 [slotL,slotR].forEach(sl=>sl.addEventListener('pointerdown',()=>{lastP=+sl.dataset.p}));
@@ -824,7 +934,7 @@ const bar=document.querySelector('.bar');
 const menuDot=()=>$('menuBtn').classList.toggle('dot',!!$('q').value.trim()&&!bar.classList.contains('open'));
 const setMenu=o=>{bar.classList.toggle('open',o);$('menuBtn').setAttribute('aria-expanded',o);$('menuBtn').textContent=o?'閉じる':'メニュー';menuDot()};
 $('menuBtn').onclick=()=>setMenu(!bar.classList.contains('open'));
-['add','addL','exp','ovr','imp','setBtn'].forEach(id=>$(id).addEventListener('click',()=>{if(single())setMenu(false)}));
+['add','addL','shelfBtn','exp','ovr','imp','setBtn'].forEach(id=>$(id).addEventListener('click',()=>{if(single())setMenu(false)}));
 $('q').addEventListener('input',menuDot);
 const addAt=kind=>{const p=S.cur<2?3:(visible(lastP)&&lastP>=3?lastP:single()?shown():2*S.cur);const k=pageOf(p).notes.length;addNote(p,8+(k*9)%55,6+(k*13)%65,kind)};
 $('add').onclick=()=>addAt('memo');
